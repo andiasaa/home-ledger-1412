@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Our Money</title>
+<style>
+:root{--bg:#f3f6f7;--card:#fff;--ink:#14202b;--mute:#6b7885;--line:#dfe5e9;--exp:#3b49df;--inc:#12875a;--bad:#c2362b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f161c;--card:#18222b;--ink:#eaf0f4;--mute:#93a1ad;--line:#2a3743;--exp:#8a95ff;--inc:#4fd09a;--bad:#ff8479}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:520px;margin:0 auto;padding:14px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+h1{font-size:20px;margin:0}
+button,input,select{font:inherit;color:inherit}
+.icon{background:none;border:0;font-size:22px;padding:6px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.amt{display:flex;align-items:baseline;gap:8px;margin:14px 0 6px}
+.amt span{color:var(--mute);font-weight:600}
+.amt input{width:100%;border:0;background:none;font-size:42px;font-weight:700;outline:none;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.chip{border:1px solid var(--line);background:none;border-radius:20px;padding:8px 13px;cursor:pointer}
+.chip.on{background:var(--accent,var(--exp));border-color:transparent;color:#fff}
+body.income{--accent:var(--inc)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=text],input[type=date],input[type=url],input[type=password],select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+label{font-size:13px;color:var(--mute);display:block;margin:10px 0 4px}
+.primary{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent,var(--exp));color:#fff;font-weight:700;font-size:17px;margin-top:14px;cursor:pointer}
+.primary:disabled{opacity:.5}
+.ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:9px 12px;cursor:pointer}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 4px;color:var(--mute);font-weight:600;cursor:pointer}
+nav button.on{color:var(--exp)}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.tx small{color:var(--mute);display:block}
+.tx b.e{color:var(--ink)}.tx b.i{color:var(--inc)}
+.bar{height:8px;border-radius:4px;background:var(--exp);margin-top:4px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum div{font-size:12px;color:var(--mute)}.sum b{display:block;font-size:15px;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;max-width:90%}
+.hide{display:none}
+.imp{display:grid;grid-template-columns:auto 1fr;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.imp .f{display:grid;grid-template-columns:1fr 1fr;gap:6px}.imp .f input:first-child{grid-column:1/3}
+.muted{color:var(--mute);font-size:14px}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Our Money</h1><button class="icon" id="gear" aria-label="Settings">⚙️</button></header>
+
+<!-- ADD -->
+<section id="v-add">
+  <div class="card">
+    <div class="seg" id="typeSeg"><button data-t="Expense" class="on">Expense</button><button data-t="Income">Income</button></div>
+    <div class="amt"><span>Rp</span><input id="amount" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+    <div class="chips" id="cats"></div>
+    <div class="row2">
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+      <div><label for="who">Who</label><select id="who"></select></div>
+    </div>
+    <label for="note">Note (optional)</label><input type="text" id="note" placeholder="e.g. lunch at warung">
+    <button class="primary" id="save">Save expense</button>
+  </div>
+  <div id="pending" class="muted"></div>
+</section>
+
+<!-- HISTORY -->
+<section id="v-hist" class="hide">
+  <div class="card"><div class="row2"><input type="month" id="month" style="padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="ghost" id="refresh">Refresh</button></div>
+    <div class="sum" style="margin-top:12px"><div>Income<b id="sInc">0</b></div><div>Expense<b id="sExp">0</b></div><div>Left<b id="sNet">0</b></div></div></div>
+  <div class="card"><b>By category</b><div id="byCat" style="margin-top:8px"></div></div>
+  <div class="card"><b>Transactions</b><div id="list" style="margin-top:6px"></div></div>
+</section>
+
+<!-- IMPORT -->
+<section id="v-imp" class="hide">
+  <div class="card">
+    <b>Import credit card statement</b>
+    <p class="muted">Upload a PDF or CSV, or paste the statement text. Check the lines, then add them as expenses. Re-importing the same statement won't create duplicates.</p>
+    <input type="file" id="file" accept=".pdf,.csv,.txt" class="ghost" style="width:100%">
+    <label for="paste">…or paste statement text</label><textarea id="paste" placeholder="12/11 INDOMARET 123 250.000"></textarea>
+    <div class="row2"><div><label for="impWho">Whose card</label><select id="impWho"></select></div><div><label for="impYear">Statement year</label><input type="text" id="impYear" inputmode="numeric"></div></div>
+    <button class="primary" id="parse" style="--accent:var(--exp)">Read statement</button>
+  </div>
+  <div class="card hide" id="review"><b id="revTitle"></b><div id="revList"></div><button class="primary" id="revSave">Add selected to sheet</button></div>
+</section>
+
+<!-- SETTINGS -->
+<section id="v-set" class="hide">
+  <div class="card">
+    <b>Connection</b>
+    <label for="url">Apps Script web app URL</label><input type="url" id="url" placeholder="https://script.google.com/macros/s/…/exec">
+    <label for="token">Secret token (same as in Code.gs)</label><input type="password" id="token">
+    <label for="names">Names (comma separated)</label><input type="text" id="names" placeholder="Me, Wife">
+    <button class="primary" id="saveSet" style="--accent:var(--exp)">Save settings</button>
+  </div>
+</section>
+</main>
+<nav><button data-v="add" class="on">Add</button><button data-v="hist">History</button><button data-v="imp">Import card</button></nav>
+<div class="toast hide" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+// ---- Edit these lists to change categories ----
+const CATS={
+  Expense:['Meal','Groceries','Household','Debt Payment','Transport','Utilities','Subscriptions','Health','Kids & School','Shopping','Entertainment','Travel','Insurance','Gifts & Donation','Tax','Other'],
+  Income:['Salary','Bonus','Etsy','Dividend','Other']
+};
+// Auto-category rules for imported card lines (lowercase keywords)
+const RULES=[
+ ['Meal',['gofood','grabfood','shopeefood','resto','cafe','coffee','kopi','starbucks','kfc','mcd','burger','pizza','bakery','warung','bakso','sushi']],
+ ['Groceries',['superindo','hypermart','ranch market','lotte mart','farmers','alfamart','indomaret','supermarket']],
+ ['Transport',['grab','gojek','gocar','bluebird','pertamina','shell','tol ','krl','mrt','kai ','parkir']],
+ ['Utilities',['pln','pdam','telkom','indihome','telkomsel','xl ','axis','pulsa','internet']],
+ ['Subscriptions',['netflix','spotify','youtube','icloud','apple.com','google','disney','openai','anthropic']],
+ ['Health',['apotek','kimia farma','guardian','klinik','hospital','rs ','dokter']],
+ ['Debt Payment',['cicilan','installment','instalment','loan','bunga','interest','kta','kpr']],
+ ['Shopping',['tokopedia','shopee','lazada','blibli','zalora','uniqlo','ikea','amazon']],
+ ['Travel',['traveloka','tiket.com','airline','garuda','airasia','hotel','agoda','booking']],
+ ['Household',['ace hardware','informa','mr diy','laundry','gas ','galon']]
+];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=LS.get('cfg',{url:'',token:'',names:'Me, Wife'}), rows=LS.get('rows',[]), queue=LS.get('queue',[]);
+let type='Expense', cat='Meal', parsed=[];
+const names=()=>cfg.names.split(',').map(s=>s.trim()).filter(Boolean);
+const fmt=n=>Math.round(n).toLocaleString('id-ID');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),2600)}
+
+// ---- Server ----
+async function post(body){
+  const r=await fetch(cfg.url,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:cfg.token,...body})});
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||'Failed'); return j;
+}
+async function load(){
+  if(!cfg.url) return;
+  try{const r=await fetch(cfg.url+'?token='+encodeURIComponent(cfg.token));const j=await r.json();if(!j.ok)throw new Error(j.error);rows=j.rows;LS.set('rows',rows)}catch(e){toast('Offline or wrong settings: '+e.message)}
+  render();
+}
+async function flush(){
+  if(!queue.length||!cfg.url) return showPending();
+  try{await post({rows:queue});queue=[];LS.set('queue',queue);await load()}catch(e){}
+  showPending();
+}
+function showPending(){$('#pending').textContent=queue.length?queue.length+' entries waiting to sync. They will send when you are back online.':''}
+async function send(list){
+  if(!cfg.url){toast('Open ⚙️ and add your sheet link first');return false}
+  try{const j=await post({rows:list});toast(j.skipped?`Added ${j.added}, skipped ${j.skipped} duplicates`:'Saved ✓');await load();return true}
+  catch(e){queue.push(...list);LS.set('queue',queue);showPending();toast('Saved on phone, will sync later');return true}
+}
+
+// ---- Add ----
+function drawCats(){
+  $('#cats').innerHTML=CATS[type].map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#save').textContent='Save '+type.toLowerCase();
+  document.body.classList.toggle('income',type==='Income');
+}
+$('#cats').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;drawCats()}};
+$('#typeSeg').onclick=e=>{const t=e.target.dataset.t;if(!t)return;type=t;cat=CATS[t][0];$$('#typeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));drawCats()};
+$('#amount').oninput=e=>{const n=e.target.value.replace(/\D/g,'');e.target.value=n?Number(n).toLocaleString('id-ID'):''};
+$('#save').onclick=async()=>{
+  const amount=Number($('#amount').value.replace(/\D/g,''));
+  if(!amount){toast('Enter an amount');return}
+  const r={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),date:$('#date').value||today(),type,category:cat,amount,who:$('#who').value,note:$('#note').value.trim(),source:'Manual'};
+  $('#save').disabled=true;
+  if(await send([r])){$('#amount').value='';$('#note').value=''}
+  $('#save').disabled=false;
+};
+
+// ---- History ----
+function render(){
+  const m=$('#month').value||today().slice(0,7);
+  const mine=rows.filter(r=>String(r.date).startsWith(m)).sort((a,b)=>a.date<b.date?1:-1);
+  const inc=mine.filter(r=>r.type==='Income').reduce((s,r)=>s+r.amount,0), exp=mine.filter(r=>r.type==='Expense').reduce((s,r)=>s+r.amount,0);
+  $('#sInc').textContent=fmt(inc);$('#sExp').textContent=fmt(exp);$('#sNet').textContent=fmt(inc-exp);
+  const by={};mine.filter(r=>r.type==='Expense').forEach(r=>by[r.category]=(by[r.category]||0)+r.amount);
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]),max=top.length?top[0][1]:1;
+  $('#byCat').innerHTML=top.length?top.map(([c,v])=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between"><span>${esc(c)}</span><span>${fmt(v)}</span></div><div class="bar" style="width:${v/max*100}%"></div></div>`).join(''):'<span class="muted">No expenses this month yet.</span>';
+  $('#list').innerHTML=mine.length?mine.slice(0,100).map(r=>`<div class="tx"><div>${esc(r.category)}${r.note?' · '+esc(r.note):''}<small>${esc(r.date)} · ${esc(r.who)}${r.source==='Card'?' · card':''}</small></div><div><b class="${r.type==='Income'?'i':'e'}">${r.type==='Income'?'+':''}${fmt(r.amount)}</b> <button class="icon" style="font-size:15px" data-del="${esc(r.id)}" aria-label="Delete">🗑</button></div></div>`).join(''):'<span class="muted">Nothing here yet. Add your first entry.</span>';
+}
+$('#list').onclick=async e=>{const id=e.target.dataset.del;if(!id||!confirm('Delete this entry?'))return;try{await post({action:'delete',id});rows=rows.filter(r=>r.id!==id);LS.set('rows',rows);render()}catch(err){toast('Could not delete: '+err.message)}};
+$('#month').onchange=render;$('#refresh').onclick=load;
+
+// ---- Card statement parsing ----
+const MON={jan:1,feb:2,mar:3,apr:4,mei:5,may:5,jun:6,jul:7,agu:8,aug:8,agt:8,sep:9,okt:10,oct:10,nov:11,des:12,dec:12};
+function num(s){ // handles 1.250.000,50 and 1,250,000.50
+  s=s.replace(/[^\d.,]/g,'');
+  const m=s.match(/[.,](\d{1,2})$/);
+  if(m&&!/^\d{1,3}([.,]\d{3})+$/.test(s)) s=s.slice(0,-m[0].length).replace(/[.,]/g,'')+'.'+m[1]; else s=s.replace(/[.,]/g,'');
+  return parseFloat(s);
+}
+function findDate(line,yr){
+  let m=line.match(/(\d{1,2})\s*[\/\-.]\s*(\d{1,2})(?:\s*[\/\-.]\s*(\d{2,4}))?/), d,mo,y,txt;
+  const m2=line.match(/(\d{1,2})[\s\-]+(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\.?(?:[\s\-,]+(\d{2,4}))?/i);
+  if(m2&&(!m||m2.index<=m.index)){d=+m2[1];mo=MON[m2[2].toLowerCase()];y=m2[3];txt=m2[0]}
+  else if(m){ if(+m[2]>12||+m[1]>31)return null; d=+m[1];mo=+m[2];y=m[3];txt=m[0]; if(m[3]&&m[3].length<=2&&+m[3]>31===false&&false)return null }
+  else return null;
+  if(mo<1||mo>12||d<1||d>31) return null;
+  y=y?(+y<100?2000+ +y:+y):yr;
+  const now=new Date(); if(!arguments[2]&&!/\d{4}/.test(txt)&&new Date(y,mo-1,d)>now&&y===now.getFullYear()&&false)y--;
+  return {iso:`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`,txt};
+}
+function guess(desc){const l=' '+desc.toLowerCase()+' ';for(const [c,k] of RULES)if(k.some(w=>l.includes(w)))return c;return 'Other'}
+function hash(s){let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)}
+function parseText(text,yr){
+  const out=[],seen={};
+  for(let line of text.split(/\r?\n/)){
+    line=line.replace(/\s+/g,' ').trim(); if(line.length<8)continue;
+    const dt=findDate(line,yr); if(!dt)continue;
+    let rest=line.replace(dt.txt,' ');
+    // second date (posting date) right after the first
+    const dt2=findDate(rest.trim().slice(0,12),yr); if(dt2&&rest.trim().indexOf(dt2.txt)===0)rest=rest.trim().slice(dt2.txt.length);
+    const toks=[...rest.matchAll(/-?\(?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?\)?(?:\s?(?:CR|DB|DR))?|-?\(?\d{4,}(?:[.,]\d{1,2})?\)?(?:\s?(?:CR|DB|DR))?/gi)];
+    if(!toks.length)continue;
+    const t=toks[toks.length-1]; let amt=num(t[0]); if(!amt||isNaN(amt))continue;
+    const credit=/CR|^\(|^-/i.test(t[0].trim())||/CR\b/i.test(t[0]);
+    const desc=rest.slice(0,t.index).replace(/\b(IDR|RP)\b\.?/gi,'').replace(/\s+/g,' ').trim()||'Card transaction';
+    const isPay=/pembayaran|payment|thank you|terima kasih|autodebet/i.test(desc);
+    const key=dt.iso+desc+amt;seen[key]=(seen[key]||0)+1;
+    out.push({on:!credit&&!isPay,date:dt.iso,desc,amount:Math.abs(amt),category:guess(desc),credit,key:hash(key+'#'+seen[key])});
+  }
+  return out;
+}
+function csvToText(txt){
+  const lines=txt.split(/\r?\n/).filter(Boolean),sep=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':',';
+  const split=l=>{const o=[];let c='',q=false;for(const ch of l){if(ch=='"')q=!q;else if(ch==sep&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o};
+  const head=split(lines[0]).map(h=>h.toLowerCase());
+  const ai=head.findIndex(h=>/amount|jumlah|nominal|debit|billing|tagihan/.test(h));
+  return lines.map((l,i)=>{const c=split(l);return ai>0&&i>0&&c[ai]?c.filter((_,j)=>j!==ai).join(' ')+' '+c[ai]:c.join(' ')}).join('\n');
+}
+async function pdfText(file){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const data=new Uint8Array(await file.arrayBuffer());
+  const task=pdfjsLib.getDocument({data});
+  task.onPassword=(cb,reason)=>{const p=prompt(reason===2?'Wrong password. Try again:':'This PDF is locked. Enter its password:');p?cb(p):task.destroy()};
+  const pdf=await task.promise,out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const items=(await (await pdf.getPage(i)).getTextContent()).items,ln={};
+    items.forEach(it=>{const y=Math.round(it.transform[5]/3);(ln[y]=ln[y]||[]).push(it)});
+    Object.keys(ln).sort((a,b)=>b-a).forEach(y=>out.push(ln[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')));
+  }
+  return out.join('\n');
+}
+$('#parse').onclick=async()=>{
+  const f=$('#file').files[0],yr=+$('#impYear').value||new Date().getFullYear();
+  let text=$('#paste').value;
+  try{
+    if(f){text=/\.pdf$/i.test(f.name)?await pdfText(f):/\.csv$/i.test(f.name)?csvToText(await f.text()):await f.text()}
+  }catch(e){toast('Could not read file: '+e.message);return}
+  parsed=parseText(text,yr);
+  if(!parsed.length){toast('No transactions found. Try pasting the text instead.');return}
+  $('#review').classList.remove('hide');
+  $('#revTitle').textContent=parsed.length+' lines found. Untick anything that is not an expense.';
+  $('#revList').innerHTML=parsed.map((p,i)=>`<div class="imp"><input type="checkbox" data-i="${i}" ${p.on?'checked':''} aria-label="Include"><div class="f"><input type="text" data-k="desc" data-i="${i}" value="${esc(p.desc)}"><input type="text" data-k="amount" data-i="${i}" inputmode="numeric" value="${fmt(p.amount)}"><select data-k="category" data-i="${i}">${CATS.Expense.map(c=>`<option ${c===p.category?'selected':''}>${esc(c)}</option>`).join('')}</select><span class="muted" style="grid-column:1/3">${p.date}${p.credit?' · credit/refund':''}</span></div></div>`).join('');
+};
+$('#revList').onchange=e=>{const i=e.target.dataset.i;if(i==null)return;const k=e.target.dataset.k;if(!k)parsed[i].on=e.target.checked;else parsed[i][k]=k==='amount'?num(e.target.value):e.target.value};
+$('#revSave').onclick=async()=>{
+  const who=$('#impWho').value,list=parsed.filter(p=>p.on&&p.amount>0).map(p=>({id:'c'+p.key,date:p.date,type:'Expense',category:p.category,amount:p.amount,who,note:p.desc,source:'Card'}));
+  if(!list.length){toast('Nothing selected');return}
+  if(await send(list)){$('#review').classList.add('hide');$('#file').value='';$('#paste').value=''}
+};
+
+// ---- Settings, nav ----
+function fillNames(){const o=names().map(n=>`<option>${esc(n)}</option>`).join('');$('#who').innerHTML=o;$('#impWho').innerHTML=o;$('#who').value=LS.get('me',names()[0])}
+$('#who').onchange=e=>LS.set('me',e.target.value);
+function show(v){$$('main>section').forEach(s=>s.classList.add('hide'));$('#v-'+v).classList.remove('hide');$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='hist')render()}
+$$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('#gear').onclick=()=>{$('#url').value=cfg.url;$('#token').value=cfg.token;$('#names').value=cfg.names;show('set')};
+$('#saveSet').onclick=()=>{cfg={url:$('#url').value.trim(),token:$('#token').value.trim(),names:$('#names').value||'Me, Wife'};LS.set('cfg',cfg);fillNames();show('add');toast('Settings saved');load();flush()};
+
+$('#date').value=today();$('#month').value=today().slice(0,7);$('#impYear').value=new Date().getFullYear();
+fillNames();drawCats();showPending();
+if(!cfg.url)show('set');else{load();flush()}
+</script>
+</body>
+</html>
